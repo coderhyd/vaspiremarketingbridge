@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ABHI CATERING | Prize Wheel</title>
+  <style>
+    :root { color-scheme: light; --ink:#182238; --muted:#68748a; --line:#e1e7ef; --blue:#e77622; --paper:#f4f7fb; --orange:#e77622; --navy:#123678; }
+    * { box-sizing:border-box }
+    body { margin:0; min-height:100vh; background:var(--paper); color:var(--ink); font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; }
+    button,input,select { font:inherit }
+    .top { position:relative; padding:16px max(22px,calc((100vw - 1180px)/2)); background:#fff; border-top:8px solid var(--orange); border-bottom:1px solid var(--line); display:flex;align-items:center;justify-content:space-between;gap:20px }
+    .brand h1 { margin:0;color:var(--orange);font-size:clamp(24px,4vw,38px);font-weight:900;letter-spacing:1px;line-height:1 }
+    .brand p { margin:5px 0 0;color:var(--navy);font-weight:750;font-size:13px;letter-spacing:.02em }
+    .brand-contact { color:var(--orange);font-weight:850;font-size:clamp(14px,2vw,20px);white-space:nowrap }
+    .top-actions { display:flex;align-items:center;gap:12px }
+    .hide-settings { border:1px solid #f0c6a6;background:#fff8f2;color:#a84c0c;border-radius:9px;padding:9px 12px;cursor:pointer;font-weight:700;white-space:nowrap }
+    main { max-width:1180px; margin:26px auto; padding:0 20px; display:grid; grid-template-columns:minmax(340px,1fr) minmax(390px,1.05fr); gap:22px; align-items:start }
+    body.settings-hidden { height:100vh;overflow:hidden;background:radial-gradient(circle at 50% 43%,#fff 0,#fff8f1 55%,#fff0e3 100%) }
+    body.settings-hidden .top { padding:12px 24px;border-top-width:6px }
+    body.settings-hidden main { display:flex;max-width:none;height:calc(100vh - 88px);margin:0;padding:12px 16px }
+    body.settings-hidden #settings { display:none }
+    body.settings-hidden .wheel-area { flex:1;justify-content:center;overflow:auto;border-color:transparent;background:transparent;box-shadow:none }
+    body.settings-hidden .wheel-wrap { width:min(72vh, min(76vw,760px)); }
+    body.settings-hidden .spin { font-size:20px;padding:17px 42px }
+    body.settings-hidden .status {font-size:17px}
+    .card { background:white; border:1px solid var(--line); border-radius:17px; box-shadow:0 5px 20px #20395d0a; padding:21px }
+    h2 { margin:0 0 4px; font-size:18px }
+    .hint { color:var(--muted); margin:0 0 16px; font-size:13px }
+    .wheel-area { display:flex; flex-direction:column; align-items:center; padding-top:7px }
+    .wheel-wrap { position:relative; width:min(100%,410px); aspect-ratio:1; display:grid; place-items:center }
+    canvas { width:100%; height:100%; }
+    .pointer { position:absolute; z-index:2; top:-4px; left:50%; transform:translateX(-50%); width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-top:31px solid #202b43; filter:drop-shadow(0 2px 2px #0003) }
+    .spin { border:0; border-radius:11px; background:var(--blue); color:white; font-weight:750; padding:13px 28px; cursor:pointer; margin-top:17px; box-shadow:0 5px 12px #e7762230 }
+    .spin:hover { background:#c96217 }.spin:disabled { opacity:.55;cursor:not-allowed }
+    .status { text-align:center; min-height:27px; margin-top:12px; font-weight:650 }
+    .status small { display:block; font-weight:450; color:var(--muted) }
+    .toolbar { display:flex; gap:8px; margin:12px 0; flex-wrap:wrap }
+    .btn { border:1px solid var(--line); background:#fff; border-radius:9px; padding:8px 11px; cursor:pointer; color:var(--ink); font-weight:600 }
+    .btn:hover { background:#f5f7fb }.btn.danger { color:#b33636 }
+    .segments { display:flex; flex-direction:column; gap:9px; max-height:440px; overflow:auto; padding:1px 3px 2px 1px }
+    .segment { display:grid; grid-template-columns:22px minmax(85px,1fr) 76px 34px; gap:9px; align-items:center; border:1px solid var(--line); border-radius:11px; padding:9px }
+    .segment input { min-width:0; width:100%; border:1px solid var(--line); border-radius:7px; padding:7px 8px; color:var(--ink); background:#fff }
+    .segment input[type=number] { text-align:center }
+    .swatch { width:18px;height:18px;border-radius:50% }
+    .remove { border:0;background:transparent;color:#8a95a7;font-size:20px;cursor:pointer;line-height:1 }
+    .remove:hover { color:#bc3a3a }
+    .labels { display:grid; grid-template-columns:22px minmax(85px,1fr) 76px 34px; gap:9px; padding:0 10px; color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.06em }
+    .history { margin-top:16px; border-top:1px solid var(--line); padding-top:13px }
+    .history-head { display:flex;justify-content:space-between;align-items:center }.history h3 { margin:0;font-size:14px }
+    .history-list { max-height:150px; overflow:auto; margin-top:8px; font-size:13px }
+    .record { padding:7px 2px; border-bottom:1px solid #f0f2f6; display:flex;justify-content:space-between;gap:10px }
+    .badge { font-size:11px; font-weight:700; border-radius:20px; padding:2px 8px; background:#e9f7ef;color:#227449;white-space:nowrap }
+    .badge.cancelled { background:#fff0e5;color:#a45515 }
+    .empty { color:var(--muted);font-size:13px }
+    dialog { border:0; border-radius:16px; padding:24px; width:min(390px,calc(100vw - 32px)); box-shadow:0 22px 70px #10203e40; color:var(--ink) }
+    dialog::backdrop { background:#101a2c88 }
+    dialog h2 { margin-bottom:5px }.dialog-prize { font-size:20px;font-weight:750;color:var(--blue);margin:12px 0 18px }
+    .field-label { display:block;font-size:13px;font-weight:650;margin-bottom:7px }
+    dialog select { width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;background:white }
+    .dialog-actions { display:flex;justify-content:flex-end;gap:8px;margin-top:19px }
+    .dialog-actions .spin { margin:0;padding:9px 15px }
+    .secondary { border:1px solid var(--line);background:#fff;border-radius:9px;padding:9px 14px;cursor:pointer }
+    @media(max-width:800px){main{grid-template-columns:1fr;max-width:600px;margin:16px auto}.wheel-wrap{width:min(100%,370px)} }
+    @media(max-width:600px){.top{padding:12px 14px}.brand-contact{display:none}.top-actions{margin-left:auto}.hide-settings{font-size:12px;padding:8px}.top-actions:before{content:'ABHI CATERING';font-size:10px;color:var(--navy);font-weight:800}.top{align-items:center}}
+    @media(max-width:430px){.card{padding:16px}.segment,.labels{grid-template-columns:20px minmax(70px,1fr) 67px 24px;gap:6px}.top{padding:13px}.brand p{font-size:10px}body.settings-hidden .top{padding:10px 12px}body.settings-hidden main{height:calc(100vh - 68px);padding:4px}body.settings-hidden .wheel-wrap{width:min(70vh,94vw)}}
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><h1>ABHI CATERING</h1><p>4.7+ RATINGS &nbsp; • &nbsp; 10+ YEARS EXPERIENCE &nbsp; • &nbsp; 1000+ EVENTS / YEAR</p></div>
+    <div class="top-actions"><div class="brand-contact">☎ 99661 24412 &nbsp; 98660 82345</div><button class="hide-settings" id="toggleSettings" type="button" aria-expanded="true">Hide Settings</button></div>
+  </header>
+  <main>
+    <section class="card wheel-area" aria-label="Prize wheel">
+      <div class="wheel-wrap"><div class="pointer" aria-hidden="true"></div><canvas id="wheel" aria-label="Prize wheel graphic"></canvas></div>
+      <button id="spin" class="spin" type="button">Spin the wheel</button>
+      <div id="status" class="status" aria-live="polite">Ready to spin</div>
+    </section>
+    <section class="card" id="settings">
+      <h2>Configure segments</h2><p class="hint">Each row is one wheel segment. Set gift quantity to 0 for “Better Luck Next Time”.</p>
+      <div class="labels"><span></span><span>Segment name</span><span>Gifts</span><span></span></div>
+      <div id="segments" class="segments"></div>
+      <div class="toolbar"><button id="add" class="btn" type="button">＋ Add segment</button><button id="reset" class="btn" type="button">Reset quantities</button><button id="clearHistory" class="btn danger" type="button">Clear history</button></div>
+      <div class="history"><div class="history-head"><h3>Recent results</h3></div><div id="history" class="history-list"></div></div>
+    </section>
+  </main>
+  <dialog id="resultDialog">
+    <h2>Winner picked!</h2><p class="hint">Record what happened to this gift.</p>
+    <div class="dialog-prize" id="prizeName"></div>
+    <label class="field-label" for="outcome">Gift outcome</label>
+    <select id="outcome"><option value="issued">Issued</option><option value="cancelled">Cancelled</option></select>
+    <div class="dialog-actions"><button class="secondary" id="closeDialog" type="button">Close</button><button class="spin" id="saveResult" type="button">Save result</button></div>
+  </dialog>
+  <script>
+    (() => {
+      const colors = ['#f5b83d','#f66d6d','#7068ed','#38b7a0','#ee8ab5','#51a2e8','#ef8751','#8bc66c','#b276dd','#47b8d9','#e5a944','#e86d98'];
+      const storageKey = 'prizeWheel.v1';
+      const defaults = [
+        {name:'Gift 1', quantity:1, remaining:1},
+        {name:'Gift 2', quantity:1, remaining:1},
+        {name:'Better Luck Next Time', quantity:0, remaining:0}
+      ];
+      let data = load(); let angle = 0; let spinning = false; let pending = null;
+      const canvas = document.getElementById('wheel'), ctx = canvas.getContext('2d');
+      const list = document.getElementById('segments'), spinButton = document.getElementById('spin');
+      const dialog = document.getElementById('resultDialog');
+      function load(){ try { const d=JSON.parse(localStorage.getItem(storageKey)); if(d && Array.isArray(d.segments)) return {segments:d.segments, history:Array.isArray(d.history)?d.history:[]}; } catch(_){} return {segments:defaults.map(x=>({...x})),history:[]}; }
+      function persist(){ localStorage.setItem(storageKey,JSON.stringify(data)); }
+      function normalize(){ data.segments=data.segments.map(s=>{const q=Math.max(0,Math.floor(Number(s.quantity)||0));return {name:String(s.name||'Segment').trim()||'Segment',quantity:q,remaining:Math.min(q,Math.max(0,Math.floor(Number(s.remaining)||0)))};}); if(!data.segments.length)data.segments=[{...defaults[0]}]; }
+      function renderRows(){
+        list.innerHTML='';
+        data.segments.forEach((s,i)=>{
+          const row=document.createElement('div');row.className='segment';
+          const sw=document.createElement('span');sw.className='swatch';sw.style.background=colors[i%colors.length];
+          const name=document.createElement('input');name.type='text';name.maxLength=40;name.value=s.name;name.setAttribute('aria-label','Segment '+(i+1)+' name');
+          const qty=document.createElement('input');qty.type='number';qty.min='0';qty.step='1';qty.value=s.quantity;qty.title='Total gifts';qty.setAttribute('aria-label','Segment '+(i+1)+' gift quantity');
+          const del=document.createElement('button');del.className='remove';del.type='button';del.textContent='×';del.title='Remove segment';del.setAttribute('aria-label','Remove '+s.name);
+          name.addEventListener('input',()=>{data.segments[i].name=name.value||'Segment';persist();draw();});
+          qty.addEventListener('change',()=>{const n=Math.max(0,Math.floor(Number(qty.value)||0));data.segments[i].quantity=n;data.segments[i].remaining=n;qty.value=n;persist();draw();renderStatus();});
+          del.addEventListener('click',()=>{if(data.segments.length===1)return;data.segments.splice(i,1);persist();renderRows();draw();renderStatus();});
+          row.append(sw,name,qty,del);list.append(row);
+        });
+      }
+      function wheelEntries(){return data.segments.map((s,i)=>({name:s.remaining>0?s.name:'Better Luck Next Time',i,active:s.remaining>0}));}
+      function draw(){
+        const rect=canvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1; if(!rect.width)return;
+        canvas.width=Math.round(rect.width*dpr);canvas.height=Math.round(rect.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
+        const size=rect.width,c=size/2,r=size/2-7,entries=wheelEntries(),n=entries.length,slice=Math.PI*2/n;
+        ctx.clearRect(0,0,size,size);ctx.save();ctx.translate(c,c);ctx.rotate(angle);
+        entries.forEach((e,i)=>{
+          const start=-Math.PI/2+i*slice,end=start+slice;
+          ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,r,start,end);ctx.closePath();ctx.fillStyle=e.active?colors[i%colors.length]:'#d9dee7';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#fff';ctx.stroke();
+          ctx.save();ctx.rotate(start+slice/2);ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillStyle=e.active?'#182238':'#788397';ctx.font='600 '+Math.max(11,Math.min(15,size/27))+'px system-ui';
+          let label=e.name;if(label.length>22)label=label.slice(0,20)+'…';ctx.fillText(label,r-17,0);ctx.restore();
+        });
+        ctx.beginPath();ctx.arc(0,0,25,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=4;ctx.strokeStyle='#202b43';ctx.stroke();ctx.restore();
+      }
+      function renderStatus(){const available=data.segments.reduce((n,s)=>n+s.remaining,0);if(available===0){document.getElementById('status').textContent='All gifts are used up';spinButton.disabled=true;}else{document.getElementById('status').textContent=available+' gift'+(available===1?'':'s')+' available';spinButton.disabled=spinning;}}
+      function renderHistory(){const h=document.getElementById('history');h.innerHTML='';if(!data.history.length){h.innerHTML='<span class="empty">No results yet.</span>';return;}data.history.slice(0,20).forEach(x=>{const row=document.createElement('div');row.className='record';const when=document.createElement('span');when.textContent=x.name+' · '+x.time;const badge=document.createElement('span');badge.className='badge'+(x.outcome==='cancelled'?' cancelled':'');badge.textContent=x.outcome==='cancelled'?'Cancelled':'Issued';row.append(when,badge);h.append(row);});}
+      function pick(){const pool=[];data.segments.forEach((s,i)=>{for(let k=0;k<s.remaining;k++)pool.push(i);});if(!pool.length)return -1;return pool[Math.floor(Math.random()*pool.length)];}
+      function spin(){if(spinning)return;normalize();const winner=pick();if(winner<0){renderStatus();return;}spinning=true;spinButton.disabled=true;const n=data.segments.length,slice=2*Math.PI/n,index=winner;const desired=((-(index+.5)*slice)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);const current=((angle%(2*Math.PI))+2*Math.PI)%(2*Math.PI);const delta=((desired-current)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);const start=angle,duration=4400,extra=5*2*Math.PI+delta,t0=performance.now();
+        function frame(now){const t=Math.min(1,(now-t0)/duration),ease=1-Math.pow(1-t,4);angle=start+extra*ease;draw();if(t<1)requestAnimationFrame(frame);else{angle=desired;draw();spinning=false;pending=index;document.getElementById('prizeName').textContent=data.segments[index].name;document.getElementById('outcome').value='issued';dialog.showModal();}}
+        requestAnimationFrame(frame);
+      }
+      function saveResult(){if(pending===null)return;const s=data.segments[pending];if(s.remaining>0)s.remaining--;data.history.unshift({name:s.name,outcome:document.getElementById('outcome').value,time:new Date().toLocaleString()});pending=null;dialog.close();persist();renderRows();renderHistory();renderStatus();draw();}
+      document.getElementById('add').addEventListener('click',()=>{data.segments.push({name:'New segment',quantity:1,remaining:1});persist();renderRows();draw();renderStatus();});
+      document.getElementById('reset').addEventListener('click',()=>{data.segments.forEach(s=>s.remaining=s.quantity);persist();draw();renderStatus();});
+      document.getElementById('clearHistory').addEventListener('click',()=>{data.history=[];persist();renderHistory();});
+      document.getElementById('saveResult').addEventListener('click',saveResult);
+      document.getElementById('closeDialog').addEventListener('click',()=>{pending=null;dialog.close();renderStatus();});
+      spinButton.addEventListener('click',spin);window.addEventListener('resize',draw);
+      document.getElementById('toggleSettings').addEventListener('click',()=>{const hidden=document.body.classList.toggle('settings-hidden');const button=document.getElementById('toggleSettings');button.textContent=hidden?'Show Settings':'Hide Settings';button.setAttribute('aria-expanded',String(!hidden));requestAnimationFrame(draw);});
+      normalize();renderRows();renderHistory();renderStatus();draw();
+    })();
+  </script>
+</body>
+</html>
